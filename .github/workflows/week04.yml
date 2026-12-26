@@ -1,0 +1,40 @@
+name: Week 4 Terraform
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["week04/**", ".github/workflows/week04.yml"]
+  push:
+    branches: [main]
+    paths: ["week04/**", ".github/workflows/week04.yml"]
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform-week04
+  cancel-in-progress: false
+
+env:
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  ARM_USE_OIDC: true
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: week04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform init
+      - run: terraform fmt -check
+      - run: terraform validate
+      - run: terraform plan -out=tfplan
+      - name: Apply
+        if: github.event_name == 'push'
+        run: terraform apply tfplan
