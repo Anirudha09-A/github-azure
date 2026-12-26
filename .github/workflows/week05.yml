@@ -1,0 +1,56 @@
+name: Week 5 Environments
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["week05/**", ".github/workflows/week05.yml", ".github/workflows/terraform-reusable.yml"]
+  push:
+    branches: [main]
+    paths: ["week05/**", ".github/workflows/week05.yml", ".github/workflows/terraform-reusable.yml"]
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  plan:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: true
+    defaults:
+      run:
+        working-directory: week05
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform init -backend-config="key=dev.tfstate"
+      - run: terraform fmt -check -recursive
+      - run: terraform validate
+      - run: terraform plan -var-file=envs/dev.tfvars
+
+  dev:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/terraform-reusable.yml
+    with:
+      env: dev
+    secrets: inherit
+
+  test:
+    if: github.event_name == 'push'
+    needs: dev
+    uses: ./.github/workflows/terraform-reusable.yml
+    with:
+      env: test
+    secrets: inherit
+
+  prod:
+    if: github.event_name == 'push'
+    needs: test
+    uses: ./.github/workflows/terraform-reusable.yml
+    with:
+      env: prod
+    secrets: inherit
