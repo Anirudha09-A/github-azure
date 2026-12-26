@@ -22,7 +22,7 @@ jobs:
 
   check-tools:
     needs: say-hello
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-lates
     steps:
       - name: Terraform version
         run: terraform version || echo "Terraform is not installed"
