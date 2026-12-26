@@ -1,0 +1,28 @@
+name: Week 1 Practice
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  say-hello:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print a message
+        run: echo "Hello from GitHub Actions"
+
+      - name: Show the trigger and branch
+        run: |
+          echo "Trigger: ${{ github.event_name }}"
+          echo "Branch: ${{ github.ref_name }}"
+
+      - name: Azure CLI version
+        run: az version
+
+  check-tools:
+    needs: say-hello
+    runs-on: ubuntu-latest
+    steps:
+      - name: Terraform version
+        run: terraform version || echo "Terraform is not installed"
