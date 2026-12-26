@@ -7,9 +7,9 @@ terraform {
   }
 
   backend "azurerm" {
-    resource_group_name  = "rg-tfstate"
-    storage_account_name = "sttfstate48210"
-    container_name       = "tfstate"
+    resource_group_name  = "rg-github-azure-state"
+    storage_account_name = "stgithubazure"
+    container_name       = "container-github-azure"
     key                  = "week04.tfstate"
     use_oidc             = true
     use_azuread_auth     = true
