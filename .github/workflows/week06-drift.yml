@@ -24,6 +24,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
       - run: terraform init
 
       - name: Look for drift
