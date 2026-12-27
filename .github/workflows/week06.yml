@@ -36,10 +36,11 @@ jobs:
       - name: Format check
         run: terraform fmt -check
 
-      - name: Install and run TFLint
-        run: |
-          curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
-          tflint
+      - name: Set up TFLint
+        uses: terraform-linters/setup-tflint@v4
+
+      - name: Run TFLint
+        run: tflint
 
       - name: Security scan with Checkov
         run: |
