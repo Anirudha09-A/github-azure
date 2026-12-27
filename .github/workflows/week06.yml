@@ -1,0 +1,55 @@
+name: Week 6 Secure Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ["week06/**", ".github/workflows/week06.yml"]
+  push:
+    branches: [main]
+    paths: ["week06/**", ".github/workflows/week06.yml"]
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: terraform-week06
+  cancel-in-progress: false
+
+env:
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  ARM_USE_OIDC: true
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: week06
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
+
+      - name: Format check
+        run: terraform fmt -check
+
+      - name: Install and run TFLint
+        run: |
+          curl -s https://raw.githubusercontent.com/terraform-linters/tflint/master/install_linux.sh | bash
+          tflint
+
+      - name: Security scan with Checkov
+        run: |
+          pip install checkov
+          checkov -d . --framework terraform --soft-fail
+
+      - run: terraform init
+      - run: terraform validate
+      - run: terraform plan -out=tfplan
+
+      - name: Apply
+        if: github.event_name != 'pull_request'
+        run: terraform apply tfplan

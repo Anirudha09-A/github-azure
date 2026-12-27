@@ -1,0 +1,38 @@
+name: Week 6 Drift Check
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  ARM_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+  ARM_USE_OIDC: true
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: week06
+    steps:
+      - uses: actions/checkout@v6
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform init
+
+      - name: Look for drift
+        run: |
+          set +e
+          terraform plan -detailed-exitcode -input=false
+          code=$?
+          if [ $code -eq 2 ]; then
+            echo "::error::Drift detected: Azure no longer matches the code"
+            exit 1
+          fi
+          exit $code
